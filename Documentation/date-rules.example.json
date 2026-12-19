@@ -1,0 +1,12 @@
+[
+  {
+    "id": "2026-11-01",
+    "title": "示例指定日期，请自行调整",
+    "rule": {
+      "dailyMinutes": 240,
+      "workMinutes": 45,
+      "restMinutes": 15,
+      "windows": []
+    }
+  }
+]

@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+[ "${3:-/}" = / ] || { echo 'Only the running system is supported.' >&2; exit 1; }
+APP=/Applications/MacTime.app
+/bin/launchctl bootout system/com.leo.mactime.daemon 2>/dev/null || true
+/usr/bin/install -o root -g wheel -m 644 "$APP/Contents/Library/LaunchDaemons/com.leo.mactime.daemon.plist" /Library/LaunchDaemons/com.leo.mactime.daemon.plist
+/usr/bin/plutil -remove BundleProgram /Library/LaunchDaemons/com.leo.mactime.daemon.plist
+/usr/bin/plutil -insert Program -string "$APP/Contents/MacOS/MacTimeDaemon" /Library/LaunchDaemons/com.leo.mactime.daemon.plist
+/usr/bin/install -o root -g wheel -m 644 "$APP/Contents/Library/LaunchAgents/com.leo.mactime.agent.plist" /Library/LaunchAgents/com.leo.mactime.agent.plist
+/usr/bin/plutil -remove BundleProgram /Library/LaunchAgents/com.leo.mactime.agent.plist
+/usr/bin/plutil -replace ProgramArguments.0 -string "$APP/Contents/MacOS/MacTime" /Library/LaunchAgents/com.leo.mactime.agent.plist
+/usr/sbin/chown -R root:wheel "$APP"
+/bin/chmod -R go-w "$APP"
+/bin/launchctl enable system/com.leo.mactime.daemon
+/bin/launchctl bootstrap system /Library/LaunchDaemons/com.leo.mactime.daemon.plist
