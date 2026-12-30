@@ -1,8 +1,34 @@
 # MacTime · 时限
 
-原生 macOS 使用时间管理项目，当前版本 **0.1.0 开发原型**。应用在后台计时，通过菜单栏沙漏查看剩余时间，或用全局快捷键打开设置。
+原生 macOS 使用时间管理项目，当前版本 **0.1.5 开发原型**。应用在后台计时，通过菜单栏沙漏查看剩余时间，或用全局快捷键打开设置。
 
 包含原生应用、时间规则引擎、SQLite 持久化、独立系统服务和 Telegram 接入。**严格登录限制、可靠防绕过和正式签名服务的安装仍待验收。**
+
+## 下载安装
+
+在 [GitHub Releases](https://github.com/liugehao/MacTime/releases/latest) 下载与 Mac 芯片匹配的安装包（macOS 14 或更新版本）：
+
+- `MacTime-arm64.pkg`：Apple Silicon（M 系列）。
+- `MacTime-x86_64.pkg`：Intel Mac。
+- `User-Guide.md`：[安装及使用指南](Documentation/User-Guide.md)，包含首次设置、日常使用、Telegram、升级与卸载。
+- `Uninstall-MacTime.command`：卸载脚本，保留规则、用量和密钥。
+- `SHA256SUMS.txt`：下载文件的 SHA-256 校验值。
+
+安装需要管理员授权，安装或升级后请退出登录并重新登录。当前发行包使用临时（ad-hoc）代码签名，安装包未使用 Developer ID 签名，也未经 Apple 公证，macOS Gatekeeper 可能阻止打开。请确认下载来源及校验值，不要关闭系统安全保护。正式签名与公证见下文。
+
+### 发布新版本（维护者）
+
+GitHub Actions 会在 macOS 上分别运行测试、编译并打包两个架构。向 GitHub 推送 `v` 开头的版本标签后，两个构建都成功才会自动创建 Release 并上传安装包、使用指南、卸载脚本和校验值。Release 正文使用 [发行说明模板](Documentation/Release-Notes.md) 加上 GitHub 自动生成的版本变更。
+
+更新 `Configuration/Info.plist` 的 `CFBundleShortVersionString` 和 `CFBundleVersion`，提交并推送修改，然后推送与应用版本一致的标签。例如当前应用版本为 `0.1.5`：
+
+```sh
+git push origin main
+git tag v0.1.5
+git push origin v0.1.5
+```
+
+在仓库的 **Actions** 页面可查看构建进度，也可以手动运行 `Build and release MacTime`，不推送标签时只构建可下载的工作流产物，不发布 Release。
 
 ## 先体验
 

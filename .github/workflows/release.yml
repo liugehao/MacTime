@@ -1,0 +1,94 @@
+name: Build and release MacTime
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify version and architecture
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          swift --version
+          test "$(uname -m)" = "$EXPECTED_ARCH"
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Configuration/Info.plist)
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME must match the app version v$version in Configuration/Info.plist"
+            exit 1
+          fi
+      - name: Run tests
+        run: swift test
+      - name: Build installer
+        shell: bash
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          ./Scripts/build-local-pkg.sh
+          for binary in MacTime MacTimeDaemon; do
+            lipo -verify_arch "$ARCH" "dist/MacTime.app/Contents/MacOS/$binary"
+          done
+          codesign --verify --deep --strict dist/MacTime.app
+          mkdir -p release-assets
+          cp dist/MacTime-Local.pkg "release-assets/MacTime-${ARCH}.pkg"
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: MacTime-${{ matrix.arch }}
+          path: release-assets/*.pkg
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MacTime-*
+          path: release-assets
+          merge-multiple: true
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          test -s MacTime-arm64.pkg
+          test -s MacTime-x86_64.pkg
+          cp ../Scripts/uninstall-local.command Uninstall-MacTime.command
+          chmod +x Uninstall-MacTime.command
+          cp ../Documentation/User-Guide.md User-Guide.md
+          sha256sum MacTime-arm64.pkg MacTime-x86_64.pkg Uninstall-MacTime.command User-Guide.md > SHA256SUMS.txt
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" release-assets/* \
+            --verify-tag --title "MacTime $GITHUB_REF_NAME" --generate-notes \
+            --notes "$(cat Documentation/Release-Notes.md)"
