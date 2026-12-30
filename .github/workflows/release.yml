@@ -46,7 +46,7 @@ jobs:
           set -euo pipefail
           ./Scripts/build-local-pkg.sh
           for binary in MacTime MacTimeDaemon; do
-            lipo -verify_arch "$ARCH" "dist/MacTime.app/Contents/MacOS/$binary"
+            lipo "dist/MacTime.app/Contents/MacOS/$binary" -verify_arch "$ARCH"
           done
           codesign --verify --deep --strict dist/MacTime.app
           mkdir -p release-assets
