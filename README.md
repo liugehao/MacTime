@@ -18,7 +18,7 @@
 
 ### 发布新版本（维护者）
 
-GitHub Actions 会在 macOS 上分别运行测试、编译并打包两个架构。向 GitHub 推送 `v` 开头的版本标签后，两个构建都成功才会自动创建 Release 并上传安装包、使用指南、卸载脚本和校验值。Release 正文使用 [发行说明模板](Documentation/Release-Notes.md) 加上 GitHub 自动生成的版本变更。
+GitHub Actions 使用 Intel macOS 构建服务器运行原生单元测试，并分别编译打包 Intel 和 Apple Silicon 版本（ARM64 交叉编译）。两个架构都验证二进制架构和应用签名；ARM64 原生运行仍需 Apple Silicon 实机验证。向 GitHub 推送 `v` 开头的版本标签后，两个构建都成功才会自动创建 Release 并上传安装包、使用指南、卸载脚本和校验值。Release 正文使用 [发行说明模板](Documentation/Release-Notes.md) 加上 GitHub 自动生成的版本变更。
 
 更新 `Configuration/Info.plist` 的 `CFBundleShortVersionString` 和 `CFBundleVersion`，提交并推送修改，然后推送与应用版本一致的标签。例如当前应用版本为 `0.1.5`：
 

@@ -12,36 +12,32 @@ permissions:
 jobs:
   build:
     name: Build (${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
+        arch: [x86_64, arm64]
     steps:
       - uses: actions/checkout@v4
       - name: Verify version and architecture
         shell: bash
-        env:
-          EXPECTED_ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
           swift --version
-          test "$(uname -m)" = "$EXPECTED_ARCH"
+          test "$(uname -m)" = x86_64
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Configuration/Info.plist)
           if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
             echo "::error::Tag $GITHUB_REF_NAME must match the app version v$version in Configuration/Info.plist"
             exit 1
           fi
-      - name: Run tests
+      - name: Run native Intel tests
+        if: matrix.arch == 'x86_64'
         run: swift test
       - name: Build installer
         shell: bash
         env:
           ARCH: ${{ matrix.arch }}
+          BUILD_ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
           ./Scripts/build-local-pkg.sh

@@ -4,8 +4,15 @@ TASK_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$TASK_ROOT"
 BUILD_CONFIGURATION="${BUILD_CONFIGURATION:-release}"
 SIGNING_IDENTITY="${SIGNING_IDENTITY:--}"
-swift build -c "$BUILD_CONFIGURATION"
-BIN_PATH="$(swift build -c "$BUILD_CONFIGURATION" --show-bin-path)"
+BUILD_ARGS=(-c "$BUILD_CONFIGURATION")
+if [[ -n "${BUILD_ARCH:-}" ]]; then
+  case "$BUILD_ARCH" in
+    arm64|x86_64) BUILD_ARGS+=(--arch "$BUILD_ARCH") ;;
+    *) print -u2 "Unsupported BUILD_ARCH: $BUILD_ARCH"; exit 64 ;;
+  esac
+fi
+swift build "${BUILD_ARGS[@]}"
+BIN_PATH="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)"
 APP_PATH="$TASK_ROOT/dist/MacTime.app"
 mkdir -p "$APP_PATH/Contents/MacOS" "$APP_PATH/Contents/Library/LaunchDaemons" "$APP_PATH/Contents/Library/LaunchAgents"
 mkdir -p "$APP_PATH/Contents/Resources"
